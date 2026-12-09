@@ -108,7 +108,7 @@ function side(){let h=`<h2>${T[tab].name} details</h2>`;const v=val();
  <h2>Landlord signature</h2><div id="sigDraw"><div class="pad"><canvas id="cv"></canvas></div><div class="row"><button class="b" id="sSave">Save signature</button><button class="b g" id="sClr">Clear pad</button></div></div><div id="sigSaved"><img id="sImg" alt=""><div class="row"><button class="b g" id="sReset">Reset signature</button></div></div><p class="note">Sign once. It prints on the landlord line of every document and is shared with the rent receipt app.</p>`;
  $('side').innerHTML=h;
  T[tab].f.forEach(([k])=>$('f_'+k).oninput=e=>{(S[tab]=S[tab]||{})[k]=e.target.value;localStorage.setItem('ppDocs',JSON.stringify(S));draw()});
- $('print').onclick=()=>window.print();$('rst').onclick=()=>{if(confirm('Reset this form to defaults?')){delete S[tab];localStorage.setItem('ppDocs',JSON.stringify(S));side();draw()}};
+ $('print').onclick=printDoc;$('rst').onclick=()=>{if(confirm('Reset this form to defaults?')){delete S[tab];localStorage.setItem('ppDocs',JSON.stringify(S));side();draw()}};
  pad();draw()}
 function pad(){const dr=$('sigDraw'),sv=$('sigSaved');dr.style.display=SIG?'none':'block';sv.style.display=SIG?'block':'none';if(SIG){$('sImg').src=SIG}
  $('sReset').onclick=()=>{if(confirm('Remove the saved signature?')){localStorage.removeItem('landlordSignature');SIG='';pad();draw()}};
@@ -118,6 +118,13 @@ function pad(){const dr=$('sigDraw'),sv=$('sigSaved');dr.style.display=SIG?'none
  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);dn=1;ink=1;l=p(e);x.beginPath();x.arc(l[0],l[1],1.2,0,7);x.fillStyle='#0f2a47';x.fill()};
  cv.onpointermove=e=>{if(!dn)return;const q=p(e);x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(q[0],q[1]);x.stroke();l=q};cv.onpointerup=cv.onpointercancel=()=>dn=0;
  $('sClr').onclick=sz;$('sSave').onclick=()=>{if(!ink){alert('Please sign on the pad first.');return}SIG=cv.toDataURL('image/png');localStorage.setItem('landlordSignature',SIG);pad();draw()}}
+
+function printDoc(){
+ const css=document.querySelector('style').textContent+'.bar{position:sticky;top:0;background:#0e1116;color:#e2c35a;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:14px system-ui}.bar button{border:0;border-radius:8px;padding:9px 14px;font:600 14px system-ui;background:#e2c35a;color:#0e1116}body{padding:0}.doc{margin:14px auto}@media print{.bar{display:none!important}.doc{margin:0}}';
+ const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(T[tab].name)+'</title><style>'+css+'</style></head><body><div class="bar"><button onclick="print()">Print or save PDF</button><span>On iPhone or iPad: tap the Share icon, then Print.</span></div><article class="doc">'+$('doc').innerHTML+'</article><script>addEventListener("load",function(){setTimeout(function(){try{print()}catch(e){}},500)})<\/script></body></html>';
+ const url=URL.createObjectURL(new Blob([html],{type:'text/html'})),w=window.open(url,'_blank');
+ if(!w){window.print()}else setTimeout(()=>URL.revokeObjectURL(url),120000);
+}
 function tabs(){$('tabs').innerHTML=Object.entries(T).map(([k,t])=>`<button class="${k==tab?'on':''}" data-k="${k}">${t.name}</button>`).join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;localStorage.setItem('ppTab',tab);tabs();side()})}
 tabs();side();
